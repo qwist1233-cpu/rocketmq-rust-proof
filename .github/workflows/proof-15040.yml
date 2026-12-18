@@ -1,0 +1,28 @@
+name: proof-15040
+on: [push, workflow_dispatch]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: clone PR branch (qwist1233-cpu/rocketmq-rust refactor/15040-rename-record-latency-or-error)
+        run: |
+          git clone --depth 1 -b refactor/15040-rename-record-latency-or-error https://github.com/qwist1233-cpu/rocketmq-rust.git src
+          cd src && git log --oneline -1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src
+      - name: no old name left
+        working-directory: src
+        run: '! git grep -n -w record_outcome_if_current'
+      - name: fmt
+        working-directory: src
+        run: cargo fmt -p rocketmq-transport -- --check
+      - name: test nameserver_request_
+        working-directory: src
+        run: cargo test -p rocketmq-transport --lib nameserver_request_
+      - name: clippy
+        working-directory: src
+        run: cargo clippy -p rocketmq-transport --no-deps -- -D warnings
